@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>代派系統結帳後台</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #f6f7f9;
+    color: #222;
+    font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        "Noto Sans TC",
+        sans-serif;
+}
+
+/* LOGIN */
+
+.login-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.login-box {
+    width: 100%;
+    max-width: 390px;
+    background: white;
+    padding: 32px;
+    border-radius: 20px;
+    box-shadow: 0 10px 35px rgba(0,0,0,.08);
+}
+
+h1 {
+    margin: 0 0 8px;
+    font-size: 26px;
+}
+
+.subtitle {
+    color: #777;
+    margin-bottom: 25px;
+}
+
+label {
+    display: block;
+    margin-bottom: 7px;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    margin-bottom: 18px;
+    font-size: 15px;
+}
+
+button {
+    cursor: pointer;
+    border: 0;
+}
+
+.login-btn {
+    width: 100%;
+    padding: 13px;
+    border-radius: 10px;
+    background: #5865f2;
+    color: white;
+    font-weight: 700;
+    font-size: 15px;
+}
+
+.error {
+    margin-top: 15px;
+    padding: 10px;
+    border-radius: 9px;
+    background: #fff0f0;
+    color: #c0392b;
+    font-size: 14px;
+}
+
+/* ADMIN */
+
+#app {
+    display: none;
+}
+
+.sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 235px;
+    background: white;
+    border-right: 1px solid #eee;
+    padding: 20px 14px;
+}
+
+.logo {
+    font-size: 20px;
+    font-weight: 800;
+    padding: 12px;
+    margin-bottom: 20px;
+}
+
+.menu button {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 5px;
+    border-radius: 10px;
+    background: transparent;
+    text-align: left;
+    color: #555;
+}
+
+.menu button.active,
+.menu button:hover {
+    background: #f0f1ff;
+    color: #5865f2;
+    font-weight: 700;
+}
+
+.main {
+    margin-left: 235px;
+}
+
+.topbar {
+    height: 65px;
+    background: white;
+    border-bottom: 1px solid #eee;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 0 25px;
+}
+
+.top-title {
+    font-weight: 800;
+}
+
+.actions {
+    display: flex;
+    gap: 8px;
+}
+
+.top-btn {
+    padding: 9px 14px;
+    border-radius: 9px;
+    background: #f0f1f4;
+    text-decoration: none;
+    color: #333;
+}
+
+.logout {
+    background: #5865f2;
+    color: white;
+}
+
+.content {
+    padding: 30px;
+}
+
+.dashboard {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+}
+
+.card {
+    background: white;
+    border: 1px solid #eee;
+    border-radius: 15px;
+    padding: 22px;
+}
+
+.card-title {
+    color: #777;
+    font-size: 14px;
+}
+
+.card-number {
+    font-size: 30px;
+    font-weight: 800;
+    margin-top: 8px;
+}
+
+@media(max-width:900px) {
+
+    .sidebar {
+        width: 72px;
+    }
+
+    .logo {
+        font-size: 0;
+        text-align: center;
+    }
+
+    .logo::after {
+        content: "代";
+        font-size: 22px;
+    }
+
+    .menu button {
+        font-size: 0;
+        text-align: center;
+    }
+
+    .menu button::before {
+        content: "●";
+        font-size: 15px;
+    }
+
+    .main {
+        margin-left: 72px;
+    }
+
+    .dashboard {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media(max-width:600px) {
+
+    .dashboard {
+        grid-template-columns: 1fr;
+    }
+
+    .content {
+        padding: 18px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- 登入 -->
+
+<div id="loginPage" class="login-page">
+
+    <div class="login-box">
+
+        <h1>代派系統結帳後台</h1>
+
+        <div class="subtitle">
+            請登入後使用管理系統
+        </div>
+
+        <form id="loginForm">
+
+            <label>帳號</label>
+
+            <input
+                id="email"
+                type="text"
+                value="war17802@dispatch.local"
+                required
+            >
+
+            <label>密碼</label>
+
+            <input
+                id="password"
+                type="password"
+                required
+            >
+
+            <button
+                class="login-btn"
+                type="submit"
+            >
+                登入
+            </button>
+
+        </form>
+
+        <div
+            id="error"
+            class="error"
+            style="display:none"
+        ></div>
+
+    </div>
+
+</div>
+
+
+<!-- 後台 -->
+
+<div id="app">
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            代派系統
+        </div>
+
+        <div class="menu">
+
+            <button class="active">
+                總儀表板
+            </button>
+
+            <button>
+                員工列表
+            </button>
+
+            <button>
+                今日出單
+            </button>
+
+            <button>
+                代派車群
+            </button>
+
+            <button>
+                優惠列表
+            </button>
+
+        </div>
+
+    </aside>
+
+
+    <main class="main">
+
+        <header class="topbar">
+
+            <div class="top-title">
+                代派系統後台
+            </div>
+
+            <div class="actions">
+
+                <a
+                    class="top-btn"
+                    href="https://line.me/R/ti/p/@018txome"
+                    target="_blank"
+                >
+                    聯繫管理員
+                </a>
+
+                <button
+                    id="logout"
+                    class="top-btn logout"
+                >
+                    登出
+                </button>
+
+            </div>
+
+        </header>
+
+
+        <section class="content">
+
+            <h2>總儀表板</h2>
+
+            <p style="color:#777;">
+                登入成功，Supabase 已連線。
+            </p>
+
+            <div class="dashboard">
+
+                <div class="card">
+                    <div class="card-title">
+                        今日訂單
+                    </div>
+
+                    <div
+                        id="orderCount"
+                        class="card-number"
+                    >
+                        讀取中…
+                    </div>
+                </div>
+
+
+                <div class="card">
+                    <div class="card-title">
+                        員工人數
+                    </div>
+
+                    <div
+                        id="employeeCount"
+                        class="card-number"
+                    >
+                        讀取中…
+                    </div>
+                </div>
+
+
+                <div class="card">
+                    <div class="card-title">
+                        代派車群
+                    </div>
+
+                    <div
+                        id="groupCount"
+                        class="card-number"
+                    >
+                        讀取中…
+                    </div>
+                </div>
+
+
+                <div class="card">
+                    <div class="card-title">
+                        優惠數量
+                    </div>
+
+                    <div
+                        id="discountCount"
+                        class="card-number"
+                    >
+                        讀取中…
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+
+<script>
+
+const SUPABASE_URL =
+"https://mxmsmxchnwozoihbetwa.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_glQGu56shhPusxU0drPVCA_Gmft5pKX";
+
+const supabase =
+window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+
+/* =========================
+   錯誤
+========================= */
+
+function showError(message) {
+
+    const box =
+        document.getElementById("error");
+
+    box.innerText = message;
+
+    box.style.display = "block";
+}
+
+
+/* =========================
+   登入
+========================= */
+
+document
+.getElementById("loginForm")
+.addEventListener("submit", async function(e) {
+
+    e.preventDefault();
+
+    const email =
+        document
+        .getElementById("email")
+        .value
+        .trim();
+
+    const password =
+        document
+        .getElementById("password")
+        .value;
+
+
+    const result =
+        await supabase.auth.signInWithPassword({
+
+            email: email,
+
+            password: password
+
+        });
+
+
+    if(result.error) {
+
+        showError(
+            "登入失敗：" +
+            result.error.message
+        );
+
+        return;
+    }
+
+
+    const user =
+        result.data.user;
+
+
+    /*
+       檢查 profiles
+    */
+
+    const profileResult =
+        await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .single();
+
+
+    if(profileResult.error) {
+
+        await supabase.auth.signOut();
+
+        showError(
+            "找不到 profiles 權限資料。"
+        );
+
+        return;
+    }
+
+
+    if(profileResult.data.role !== "admin") {
+
+        await supabase.auth.signOut();
+
+        showError(
+            "此帳號不是管理員。"
+        );
+
+        return;
+    }
+
+
+    openAdmin();
+
+});
+
+
+/* =========================
+   開啟後台
+========================= */
+
+async function openAdmin() {
+
+    document
+    .getElementById("loginPage")
+    .style.display = "none";
+
+    document
+    .getElementById("app")
+    .style.display = "block";
+
+
+    await loadDashboard();
+
+}
+
+
+/* =========================
+   Dashboard
+========================= */
+
+async function loadDashboard() {
+
+    const today =
+        new Date()
+        .toLocaleDateString(
+            "en-CA",
+            {
+                timeZone: "Asia/Taipei"
+            }
+        );
+
+
+    const orders =
+        await supabase
+        .from("orders")
+        .select("id")
+        .eq("order_date", today);
+
+
+    const employees =
+        await supabase
+        .from("employees")
+        .select("id");
+
+
+    const groups =
+        await supabase
+        .from("car_groups")
+        .select("id");
+
+
+    const discounts =
+        await supabase
+        .from("discounts")
+        .select("id");
+
+
+    document
+    .getElementById("orderCount")
+    .innerText =
+        orders.data?.length ?? 0;
+
+
+    document
+    .getElementById("employeeCount")
+    .innerText =
+        employees.data?.length ?? 0;
+
+
+    document
+    .getElementById("groupCount")
+    .innerText =
+        groups.data?.length ?? 0;
+
+
+    document
+    .getElementById("discountCount")
+    .innerText =
+        discounts.data?.length ?? 0;
+
+}
+
+
+/* =========================
+   登出
+========================= */
+
+document
+.getElementById("logout")
+.addEventListener("click", async function() {
+
+    await supabase.auth.signOut();
+
+    location.reload();
+
+});
+
+
+/* =========================
+   自動登入
+========================= */
+
+async function checkLogin() {
+
+    const sessionResult =
+        await supabase.auth.getSession();
+
+
+    const session =
+        sessionResult.data.session;
+
+
+    if(!session) {
+
+        return;
+
+    }
+
+
+    const profileResult =
+        await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", session.user.id)
+        .single();
+
+
+    if(
+        profileResult.data &&
+        profileResult.data.role === "admin"
+    ) {
+
+        openAdmin();
+
+    }
+
+}
+
+
+checkLogin();
+
+</script>
+
+</body>
+</html>
